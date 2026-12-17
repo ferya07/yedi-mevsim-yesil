@@ -58,6 +58,12 @@ button:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-v
 .dot.n{background:var(--line)}
 h3.group{font-size:13px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin:18px 2px 6px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px;margin-bottom:8px;display:flex;gap:10px;align-items:center;cursor:pointer;width:100%;text-align:left;font:inherit;color:inherit}
+.thumb{width:52px;height:52px;border-radius:12px;object-fit:cover;flex:none;background:var(--accent)}
+.thumb.ph{display:grid;place-items:center;font-size:28px}
+.hero{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:12px;background:var(--accent);display:block;margin-bottom:8px}
+.hero.ph{display:grid;place-items:center;font-size:64px}
+.credit{font-size:12px;color:var(--muted);margin:-2px 0 8px}
+.credit a{color:var(--brand)}
 .card .name{font-weight:600}
 .card .sub{font-size:13px;color:var(--muted)}
 .card .body{flex:1;min-width:0}
@@ -108,6 +114,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 <dialog id="settings"></dialog>
 
 <script src="data.js"></script>
+<script src="images/credits.js"></script>
 <script>
 "use strict";
 /* ---------- Veri ----------
@@ -132,7 +139,7 @@ const LANG_KEY="mevsimi.lang";
 let lang="tr";
 try{lang=localStorage.getItem(LANG_KEY)||((navigator.language||"tr").toLowerCase().startsWith("tr")?"tr":"en")}catch(e){}
 const L={
- tr:{title:"Yedi Mevsim Yeşil",settings:"Ayarlar",language:"Dil",nav_cal:"Takvim",nav_az:"A'dan Z'ye",nav_info:"Bilgi",region:"Bölge seç",prev:"Önceki ay",next:"Sonraki ay",thisMonth:"(bu ay)",
+ tr:{title:"Yedi Mevsim Yeşil",settings:"Ayarlar",language:"Dil",photo:"Fotoğraf",credits:"Fotoğraf kaynakları",creditsNote:"Fotoğraflar kamu malı veya CC0 lisanslıdır; Wikimedia Commons kaynaklıdır.",nav_cal:"Takvim",nav_az:"A'dan Z'ye",nav_info:"Bilgi",region:"Bölge seç",prev:"Önceki ay",next:"Sonraki ay",thisMonth:"(bu ay)",
   all:"Tümü",kindFilter:"Tür filtresi",search:"Ürün ara…",noResult:"Sonuç bulunamadı.",noMonth:"Bu ay için kayıt yok.",close:"Kapat",
   notInSeason:"Mevsiminde değil",grownIn:"Yetiştiği bölgeler",tap:"Ayrıntı için dokunun",
   lg:"Çok düşük",ly:"Düşük–orta",lr:"Yüksek iklim yükü",
@@ -153,7 +160,7 @@ const L={
   <div class="note"><b>Önemli:</b> Bu uygulamadaki dönemler genel tarım bilgisine dayanan yaklaşık değerlerdir; resmî bir kaynak değildir. Yıla, havaya, yetiştirme yöntemine ve yöreye göre değişebilir. Kesin bilgi için yerel ziraat odanıza veya il/ilçe tarım müdürlüğüne danışın.</div>
   <h2>Gizlilik</h2>
   <p>Uygulama çevrimdışı çalışır, hiçbir kişisel veri toplamaz. Yalnızca seçtiğiniz bölge ve dil cihazınızda saklanır.</p>`},
- en:{title:"Yedi Mevsim Yeşil",settings:"Settings",language:"Language",nav_cal:"Calendar",nav_az:"A to Z",nav_info:"Info",region:"Choose region",prev:"Previous month",next:"Next month",thisMonth:"(this month)",
+ en:{title:"Yedi Mevsim Yeşil",settings:"Settings",language:"Language",photo:"Photo",credits:"Photo credits",creditsNote:"Photos are public domain or CC0, sourced from Wikimedia Commons.",nav_cal:"Calendar",nav_az:"A to Z",nav_info:"Info",region:"Choose region",prev:"Previous month",next:"Next month",thisMonth:"(this month)",
   all:"All",kindFilter:"Type filter",search:"Search produce…",noResult:"No results found.",noMonth:"Nothing listed for this month.",close:"Close",
   notInSeason:"Not in season",grownIn:"Grown in",tap:"Tap for details",
   lg:"Very low",ly:"Low–medium",lr:"High climate impact",
@@ -178,6 +185,23 @@ const L={
 const T=()=>L[lang];
 const itemName=d=>lang==="tr"?d.n:d.e;
 const otherName=d=>lang==="tr"?d.e:d.n;
+
+/* ---------- Görseller ---------- */
+const TRMAP={"ç":"c","ğ":"g","ı":"i","ö":"o","ş":"s","ü":"u","â":"a","î":"i","û":"u"};
+const slug=n=>n.toLowerCase().replace(/[çğıöşüâîû]/g,c=>TRMAP[c]).replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,40).replace(/-+$/,"");
+const IMGS=window.MEVSIMI_IMAGES||{};
+const imgOf=d=>IMGS[slug(d.n)]||null;
+const EMOJI={"Apple":"🍎","Pear":"🍐","Quince":"🍐","Sweet cherry":"🍒","Sour cherry":"🍒","Strawberry":"🍓","Apricot":"🍑","Peach":"🍑","Nectarine":"🍑","Grape":"🍇","Watermelon":"🍉","Melon":"🍈","Orange":"🍊","Mandarin":"🍊","Grapefruit":"🍊","Lemon":"🍋","Banana":"🍌","Avocado":"🥑","Kiwi":"🥝","Tomato":"🍅","Cucumber":"🥒","Zucchini":"🥒","Pepper":"🫑","Eggplant":"🍆","Corn":"🌽","Carrot":"🥕","Potato":"🥔","Onion":"🧅","Spring onion":"🧅","Garlic":"🧄","Broccoli":"🥦","Cauliflower":"🥦","Pumpkin":"🎃","Chestnut":"🌰","Mint":"🌿","Parsley":"🌿","Dill":"🌿","Fennel":"🌿","Lettuce":"🥬","Arugula":"🥬","Spinach":"🥬","Leek":"🥬","White cabbage":"🥬","Red cabbage":"🥬","Swiss chard":"🥬"};
+const KIND_EMOJI={m:"🍑",s:"🥬",l:"🥗",o:"🌿"};
+const emoji=d=>EMOJI[d.e]||KIND_EMOJI[d.k];
+function thumb(d){const im=imgOf(d);return im?`<img class="thumb" src="${esc(im.file)}" alt="" width="52" height="52" loading="lazy" data-em="${emoji(d)}">`:`<span class="thumb ph" aria-hidden="true">${emoji(d)}</span>`}
+document.addEventListener("error",e=>{const el=e.target;if(el&&el.tagName==="IMG"&&el.dataset.em){const sp=document.createElement("span");sp.className=el.className+" ph";sp.setAttribute("aria-hidden","true");sp.textContent=el.dataset.em;el.replaceWith(sp)}},true);
+function safeUrl(u){return /^https:\/\/commons\.wikimedia\.org\//.test(u||"")?u:""}
+function creditLine(d){
+  const im=imgOf(d);if(!im)return"";
+  const u=safeUrl(im.source);
+  return `<div class="credit">${T().photo}: ${esc(im.author||"?")} · ${esc(im.license||"")}${u?` · <a href="${esc(u)}" target="_blank" rel="noopener">Wikimedia Commons</a>`:""}</div>`;
+}
 
 /* ---------- Mantık ---------- */
 const inRange=(m,[s,e])=>s<=e?(m>=s&&m<=e):(m>=s||m<=e);
@@ -225,8 +249,9 @@ function card(item,m){
   const sub=m?o.map(x=>t.origin[x]).join(" / "):t.kinds[item.k]+" · "+otherName(item);
   const nm=itemName(item);
   return `<button class="card" data-i="${D.indexOf(item)}" aria-label="${esc(nm)}, ${esc(sub||"")}. ${t.tap}">
-    <span class="dot ${rt}" title="${t.rate[rt]}"></span>
-    <span class="body"><div class="name">${esc(nm)}</div><div class="sub">${esc(sub||"")}</div>${m?"":strip(item)}</span></button>`;
+    ${thumb(item)}
+    <span class="body"><div class="name">${esc(nm)}</div><div class="sub">${esc(sub||"")}</div>${m?"":strip(item)}</span>
+    <span class="dot ${rt}" title="${t.rate[rt]}" style="margin-right:0"></span></button>`;
 }
 function showDetail(i){
   const item=D[i],R=reg(),t=T();
@@ -237,7 +262,7 @@ function showDetail(i){
   }
   const only=item.r?`<p style="color:var(--muted);margin:4px 0 0;font-size:14px">${t.grownIn}: ${item.r.map(regName).join(", ")}</p>`:"";
   const dlg=$("#dlg");
-  dlg.innerHTML=`<div class="dlg"><h2>${esc(itemName(item))}</h2><div style="color:var(--muted)">${esc(otherName(item))} · ${t.kinds[item.k]} · ${regName(R.k)}</div>${only}<table>${rows}</table><button class="close" autofocus>${t.close}</button></div>`;
+  dlg.innerHTML=`<div class="dlg">${imgOf(item)?`<img class="hero" src="${esc(imgOf(item).file)}" alt="${esc(itemName(item))}" data-em="${emoji(item)}">${creditLine(item)}`:`<div class="hero ph" aria-hidden="true">${emoji(item)}</div>`}<h2>${esc(itemName(item))}</h2><div style="color:var(--muted)">${esc(otherName(item))} · ${t.kinds[item.k]} · ${regName(R.k)}</div>${only}<table>${rows}</table><button class="close" autofocus>${t.close}</button></div>`;
   dlg.querySelector(".close").onclick=()=>dlg.close();
   dlg.showModal();
 }
@@ -276,7 +301,12 @@ function renderListe(){
   $("#q").oninput=e=>{state.q=e.target.value;draw()};
   draw();
 }
-function renderBilgi(){view.innerHTML=`<div class="prose">${T().info}</div>`}
+function renderBilgi(){
+  const t=T();
+  const list=D.filter(d=>imgOf(d)).sort((a,b)=>itemName(a).localeCompare(itemName(b),lang));
+  const cr=list.length?`<h2>${t.credits}</h2><p>${t.creditsNote}</p><ul>${list.map(d=>{const im=imgOf(d),u=safeUrl(im.source);return `<li>${esc(itemName(d))}: ${esc(im.author||"?")} · ${esc(im.license||"")}${u?` · <a href="${esc(u)}" target="_blank" rel="noopener">Commons</a>`:""}</li>`}).join("")}</ul>`:"";
+  view.innerHTML=`<div class="prose">${t.info}${cr}</div>`;
+}
 function bindCards(){view.querySelectorAll(".card").forEach(b=>b.onclick=()=>showDetail(+b.dataset.i))}
 function applyChrome(){
   const t=T();

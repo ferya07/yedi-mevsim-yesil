@@ -1,5 +1,5 @@
-const CACHE = "ymy-v5";
-const FILES = ["./", "./index.html", "./data.js", "./admin.html", "./manifest.webmanifest", "./icon.svg", "./logo.svg", "./icon-192.png", "./icon-512.png"];
+const CACHE = "ymy-v6";
+const FILES = ["./", "./index.html", "./data.js", "./admin.html", "./manifest.webmanifest", "./icon.svg", "./logo.svg", "./images/credits.js", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

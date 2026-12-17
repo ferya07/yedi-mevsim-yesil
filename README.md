@@ -13,7 +13,8 @@ Bilingual (Turkish / English) seasonal fruit and vegetable calendar for Türkiye
 | `index.html` | The app: calendar view, A to Z search, info page, region filter, TR/EN switch. Also routes `#admin` to `admin.html` in an overlay. |
 | `admin.html` | Admin table to edit the data (month grid, regions, CSV import/export, copy/download data.js). |
 | `data.js` | **The data** (`window.MEVSIMI_DATA`). One object per product. Replace this file to publish new data. |
-| `sw.js` | Service worker (stale-while-revalidate, cache name `ymy-v3`; bump the version when files change). |
+| `images/` | Product photos and `credits.js` (photo credits). `tools/fetch_images.py` fills them. |
+| `sw.js` | Service worker (stale-while-revalidate, cache name `ymy-v6`; bump the version when files change). |
 | `manifest.webmanifest`, `icon.svg`, `icon-192.png`, `icon-512.png` | PWA manifest and icons. |
 
 ## Data format (`data.js`)
@@ -35,6 +36,13 @@ Bilingual (Turkish / English) seasonal fruit and vegetable calendar for Türkiye
 - Language: defaults to the browser language (Turkish if it starts with `tr`, otherwise English); stored in `localStorage` key `mevsimi.lang`. Region: `mevsimi.region`.
 - Admin preview: "Apply on this device" stores the edited data in `localStorage` key `mevsimi.data`, which the app prefers over `data.js`. "Reset" in the admin clears it. Admin drafts: `mevsimi.admin.draft`.
 - CSV format (admin export/import): separator `;`, UTF-8 with BOM; columns `ad_tr;name_en;tur;bolgeler;01_Jan…12_Dec`; each month cell holds letters **A** open, **Ö** protected, **D** stored, **S** heated (e.g. `AD`).
+
+## Product photos
+
+- The app shows a photo per product when `images/credits.js` lists one (`window.MEVSIMI_IMAGES`, keyed by a slug of the Turkish name; same slug function in `index.html` and `tools/fetch_images.py`). Otherwise it shows an emoji placeholder. Photo credits are shown in the product dialog and on the Info page.
+- `tools/fetch_images.py` (run on a computer with internet: `py tools/fetch_images.py`) searches Wikimedia Commons, prefers photos tagged with Turkey, accepts only **Public Domain / CC0** (add `--allow-by` for CC BY / CC BY-SA, which require attribution), downloads 800 px JPEGs to `images/` and writes `images/credits.js`. Options: `--only "Elma,Armut"`, `--force`, `--dry-run`. Always review the photos it picked.
+- The Claude workspace cannot reach Wikimedia, Unsplash or Pixabay (network allowlist), so the script must run on the user's own computer. Then commit `images/` and push.
+- Never add photos taken from random websites or Google Images; only photos with a verified free license, or the user's own.
 
 ## Data caveat (important)
 
