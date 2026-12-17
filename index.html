@@ -24,8 +24,10 @@
 html,body{margin:0;height:100%}
 body{font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column}
 header{background:var(--brand);color:var(--brand-ink);padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
+.brand img{flex:none;border-radius:50%}
 header h1{font-size:18px;margin:0;flex:1;min-width:0;font-weight:700;letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-@media (max-width:520px){header{flex-wrap:wrap;row-gap:8px}header h1{flex:1 1 100%}header select{flex:1;max-width:none}header .icon-btn{height:40px}}
+@media (max-width:520px){header{flex-wrap:wrap;row-gap:8px}header .brand{flex:1 1 100%}header select{flex:1;max-width:none}header .icon-btn{height:40px}}
 select{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 10px;max-width:46vw}
 main{flex:1;overflow:auto;padding:14px 14px 90px;max-width:760px;width:100%;margin:0 auto}
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
@@ -75,7 +77,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 </head>
 <body>
 <header>
-  <h1>Yedi Mevsim Yeşil</h1>
+  <div class="brand"><img src="logo.svg" alt="" width="36" height="36"><h1>Yedi Mevsim Yeşil</h1></div>
   <label for="region" id="regionLabel" style="position:absolute;left:-9999px">Bölge</label>
   <button id="lang" class="icon-btn" style="width:auto;padding:0 12px;font-size:14px;font-weight:700" aria-label="Language / Dil">EN</button>
   <select id="region"></select>
