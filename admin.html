@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Yedi Mevsim Yeşil (YMY) – Yönetim / Admin</title>
+<meta name="claude:search" content="Admin table for the Yedi Mevsim Yeşil (YMY) seasonal produce calendar. You edit each product's Turkish and English name, type, month-by-month growing origin and regions in a wide spreadsheet-like grid, then import or export CSV or copy the data file. Also known as a data editor or content manager.">
+<style>
+:root{--bg:#f6f4ee;--surface:#fff;--ink:#1f2a1f;--muted:#5d6a5d;--line:#dcd8cb;--brand:#2f6b3a;--o:#2e8b3d;--c:#d9a400;--s:#b9892b;--h:#c0392b}
+@media (prefers-color-scheme:dark){:root{--bg:#141a14;--surface:#1d261d;--ink:#e9efe5;--muted:#a3b0a0;--line:#2f3b2f;--brand:#6fb77c;--o:#5fc06f;--c:#e5b82a;--s:#c9a14a;--h:#e0675a}}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{position:sticky;top:0;z-index:5;background:var(--brand);color:#fff;padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+header h1{font-size:17px;margin:0;margin-right:auto}
+button,select,input{font:inherit}
+.btn{border:0;border-radius:8px;padding:8px 12px;cursor:pointer;background:#fff;color:#1f2a1f;font-weight:600}
+.btn.pri{background:#ffd54a}
+.btn.dng{background:#ffd9d4}
+.btn:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #ffd54a;outline-offset:1px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:10px 14px;align-items:center}
+.bar input[type=search]{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);min-width:200px}
+.bar select{padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)}
+.note{margin:0 14px 10px;padding:10px 12px;background:var(--surface);border:1px solid var(--line);border-radius:10px;color:var(--muted);font-size:13px}
+.wrap{overflow:auto;margin:0 14px 80px;border:1px solid var(--line);border-radius:10px;background:var(--surface);max-height:calc(100vh - 210px)}
+table{border-collapse:collapse;min-width:1250px;width:100%}
+th,td{border-bottom:1px solid var(--line);padding:4px 5px;vertical-align:middle;text-align:center;white-space:nowrap}
+th{position:sticky;top:0;background:var(--surface);z-index:2;font-size:12px;color:var(--muted)}
+td.l,th.l{text-align:left}
+td input[type=text]{width:100%;min-width:150px;padding:6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+td select{padding:5px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.mc{display:grid;grid-template-columns:1fr 1fr;gap:1px;width:34px}
+.mc button{border:1px solid var(--line);background:var(--bg);color:var(--muted);font-size:9px;line-height:1;padding:3px 0;cursor:pointer;border-radius:3px}
+.mc button[aria-pressed=true].o{background:var(--o);color:#fff;border-color:var(--o)}
+.mc button[aria-pressed=true].c{background:var(--c);color:#000;border-color:var(--c)}
+.mc button[aria-pressed=true].s{background:var(--s);color:#fff;border-color:var(--s)}
+.mc button[aria-pressed=true].h{background:var(--h);color:#fff;border-color:var(--h)}
+.rg{display:flex;gap:3px}
+.rg label{font-size:11px;display:flex;align-items:center;gap:1px;cursor:pointer}
+.rowact{display:flex;gap:4px}
+.rowact button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;cursor:pointer;padding:4px 7px}
+.legend{display:flex;gap:12px;padding:0 14px 8px;font-size:12px;color:var(--muted);flex-wrap:wrap}
+.legend b{display:inline-block;min-width:16px;text-align:center;border-radius:3px;color:#fff;padding:0 3px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1f2a1f;color:#fff;padding:10px 16px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <h1>Yedi Mevsim Yeşil (YMY) – Yönetim / Admin</h1>
+  <button class="btn" id="add">+ Ürün ekle / Add item</button>
+  <button class="btn" id="csvIn">CSV içe aktar / Import CSV</button>
+  <button class="btn" id="csvOut">CSV dışa aktar / Export CSV</button>
+  <button class="btn" id="apply" title="Bu cihazdaki uygulamada önizle / Preview in the app on this device">Bu cihazda uygula / Apply on this device</button>
+  <button class="btn" id="copy" title="Panoya kopyala / Copy to clipboard">data.js kopyala / Copy data.js</button>
+  <button class="btn pri" id="dl">data.js indir / Download data.js</button>
+  <button class="btn dng" id="reset">Sıfırla / Reset</button>
+  <input type="file" id="file" accept=".csv,text/csv" hidden>
+</header>
+
+<div class="bar">
+  <input type="search" id="q" placeholder="Ara / Search…" aria-label="Ara / Search">
+  <label>Tür / Type
+    <select id="kindF"><option value="">Tümü / All</option><option value="m">Meyve / Fruit</option><option value="s">Sebze / Vegetable</option><option value="l">Salata / Salad</option><option value="o">Otlar / Herbs</option></select>
+  </label>
+  <span id="count" style="color:var(--muted)"></span>
+</div>
+
+<div class="note">
+  <b>Nasıl kullanılır / How to use:</b>
+  Her ay için dört düğme vardır / each month has four toggles — <b>A</b> = açık tarla / open field, <b>Ö</b> = örtü altı (ısıtmasız) / unheated protected, <b>D</b> = depolanmış / stored, <b>S</b> = ısıtmalı sera / heated greenhouse.
+  Aylar Marmara/Ege için temel dönemdir; uygulama diğer bölgeler için açık tarla dönemini otomatik kaydırır. / Months are the baseline for Marmara/Aegean; the app shifts open-field periods automatically for other regions.
+  Bölge kutuları boşsa ürün her yerde yetişir / if no region is ticked the item grows everywhere.
+  Değişiklikler <u>bu tarayıcıda taslak olarak</u> saklanır. Uygulamaya kalıcı eklemek için <b>data.js indir</b> ve dosyayı uygulamadaki <code>data.js</code> ile değiştirin. / Edits are saved as a draft in this browser. To publish, download <b>data.js</b> and replace the app's <code>data.js</code>.
+</div>
+<div class="legend">
+  <span><b style="background:var(--o)">A</b> Açık tarla / Open</span>
+  <span><b style="background:var(--c);color:#000">Ö</b> Örtü altı / Protected</span>
+  <span><b style="background:var(--s)">D</b> Depolanmış / Stored</span>
+  <span><b style="background:var(--h)">S</b> Isıtmalı sera / Heated</span>
+</div>
+
+<div class="wrap"><table id="tbl"></table></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="data.js"></script>
+<script>
+"use strict";
+const MONTHS=["Oca","Şub","Mar","Nis","May","Haz","Tem","Ağu","Eyl","Eki","Kas","Ara"];
+const MONTHS_EN=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const TYPES=[["o","A"],["c","Ö"],["s","D"],["h","S"]]; // code -> label
+const REG=[["ma","Marmara"],["eg","Ege/Aegean"],["ak","Akdeniz/Med."],["kd","Karadeniz/B.Sea"],["ic","İç/Central"],["do","Doğu/East"],["gd","G.Doğu/SE"]];
+const KIND=[["m","Meyve / Fruit"],["s","Sebze / Veg."],["l","Salata / Salad"],["o","Otlar / Herbs"]];
+const $=s=>document.querySelector(s);
+
+/* ranges <-> month sets */
+const inR=(m,[s,e])=>s<=e?(m>=s&&m<=e):(m>=s||m<=e);
+const toSet=rs=>{const a=new Set();for(let m=1;m<=12;m++)if((rs||[]).some(r=>inR(m,r)))a.add(m);return a};
+function toRanges(set){
+  const on=Array.from({length:12},(_,i)=>set.has(i+1));
+  if(on.every(Boolean))return [[1,12]];
+  if(!on.some(Boolean))return [];
+  // start at an "off" month so wrap-around runs stay contiguous
+  const off=on.indexOf(false);const out=[];let st=null;
+  for(let k=1;k<=12;k++){
+    const i=(off+k)%12,m=i+1;
+    if(on[i]&&st===null)st=m;
+    if(!on[i]&&st!==null){out.push([st,((i-1+12)%12)+1]);st=null}
+  }
+  if(st!==null)out.push([st,((off-1+12)%12)+1]);
+  return out.sort((a,b)=>a[0]-b[0]);
+}
+/* model: rows with sets */
+function fromData(d){return d.map(x=>({n:x.n,e:x.e||"",k:x.k,r:new Set(x.r||[]),o:toSet(x.o),c:toSet(x.c),s:toSet(x.s),h:toSet(x.h)}))}
+function toData(rows){
+  return rows.map(x=>{
+    const o={n:x.n.trim(),e:x.e.trim(),k:x.k};
+    for(const [t] of TYPES){const r=toRanges(x[t]);if(r.length)o[t]=r}
+    if(x.r.size)o.r=REG.map(r=>r[0]).filter(k=>x.r.has(k));
+    return o;
+  });
+}
+const DRAFT="mevsimi.admin.draft";
+let rows;
+try{const s=localStorage.getItem(DRAFT);rows=s?fromData(JSON.parse(s)):null}catch(e){rows=null}
+if(!rows)rows=fromData(window.MEVSIMI_DATA||[]);
+let dirty=false;
+const save=()=>{try{localStorage.setItem(DRAFT,JSON.stringify(toData(rows)))}catch(e){}dirty=true};
+function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("on"),2200)}
+
+/* render */
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function render(){
+  const q=$("#q").value.toLocaleLowerCase("tr").trim(),kf=$("#kindF").value;
+  let h='<thead><tr><th class="l">#</th><th class="l">Ad (TR) / Name</th><th class="l">Name (EN)</th><th>Tür / Type</th>'+
+    MONTHS.map((m,i)=>`<th title="${MONTHS_EN[i]}">${m}<br>${MONTHS_EN[i]}</th>`).join("")+'<th class="l">Bölgeler / Regions (boş = her yer / empty = all)</th><th></th></tr></thead><tbody>';
+  let shown=0;
+  rows.forEach((x,i)=>{
+    if(q&&!(x.n+" "+x.e).toLocaleLowerCase("tr").includes(q))return;
+    if(kf&&x.k!==kf)return;
+    shown++;
+    h+=`<tr data-i="${i}"><td class="l">${i+1}</td>
+      <td class="l"><input type="text" data-f="n" value="${esc(x.n)}" aria-label="Ad TR"></td>
+      <td class="l"><input type="text" data-f="e" value="${esc(x.e)}" aria-label="Name EN"></td>
+      <td><select data-f="k" aria-label="Tür">${KIND.map(([k,n])=>`<option value="${k}"${x.k===k?" selected":""}>${n}</option>`).join("")}</select></td>`;
+    for(let m=1;m<=12;m++){
+      h+=`<td><div class="mc">${TYPES.map(([t,l])=>`<button class="${t}" data-m="${m}" data-t="${t}" aria-pressed="${x[t].has(m)}" aria-label="${MONTHS_EN[m-1]} ${l}" title="${MONTHS_EN[m-1]}">${l}</button>`).join("")}</div></td>`;
+    }
+    h+=`<td class="l"><div class="rg">${REG.map(([k,n])=>`<label title="${n}"><input type="checkbox" data-r="${k}"${x.r.has(k)?" checked":""}>${n.split("/")[0].slice(0,3)}</label>`).join("")}</div></td>
+      <td><div class="rowact"><button data-a="dup" title="Kopyala / Duplicate">⧉</button><button data-a="del" title="Sil / Delete">✕</button></div></td></tr>`;
+  });
+  $("#tbl").innerHTML=h+"</tbody>";
+  $("#count").textContent=`${shown} / ${rows.length}`;
+}
+const tbl=$("#tbl");
+tbl.addEventListener("input",e=>{
+  const tr=e.target.closest("tr[data-i]");if(!tr)return;const x=rows[+tr.dataset.i];
+  if(e.target.dataset.f){x[e.target.dataset.f]=e.target.value;save()}
+  if(e.target.dataset.r){e.target.checked?x.r.add(e.target.dataset.r):x.r.delete(e.target.dataset.r);save()}
+});
+tbl.addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  const tr=b.closest("tr[data-i]");if(!tr)return;const i=+tr.dataset.i,x=rows[i];
+  if(b.dataset.t){
+    const m=+b.dataset.m,set=x[b.dataset.t];
+    set.has(m)?set.delete(m):set.add(m);
+    b.setAttribute("aria-pressed",set.has(m));save();
+  }else if(b.dataset.a==="del"){
+    if(confirm(`"${x.n||"?"}" silinsin mi? / Delete?`)){rows.splice(i,1);save();render()}
+  }else if(b.dataset.a==="dup"){
+    rows.splice(i+1,0,{...x,n:x.n+" (kopya)",r:new Set(x.r),o:new Set(x.o),c:new Set(x.c),s:new Set(x.s),h:new Set(x.h)});save();render();
+  }
+});
+$("#q").oninput=render;$("#kindF").onchange=render;
+$("#add").onclick=()=>{
+  $("#q").value="";$("#kindF").value="";
+  rows.push({n:"",e:"",k:"s",r:new Set(),o:new Set(),c:new Set(),s:new Set(),h:new Set()});save();render();
+  const w=document.querySelector(".wrap");w.scrollTop=w.scrollHeight;
+  const ins=tbl.querySelectorAll("tbody tr:last-child input[data-f=n]")[0];ins&&ins.focus();
+};
+
+/* validation + export */
+function validate(){
+  const bad=[];const seen=new Set();
+  rows.forEach((x,i)=>{
+    if(!x.n.trim())bad.push(`#${i+1}: Türkçe ad boş / Turkish name is empty`);
+    if(!x.e.trim())bad.push(`#${i+1} (${x.n}): English name is empty`);
+    const key=x.n.trim().toLocaleLowerCase("tr");
+    if(key&&seen.has(key))bad.push(`#${i+1}: yinelenen ad / duplicate "${x.n}"`);
+    seen.add(key);
+    if(!TYPES.some(([t])=>x[t].size))bad.push(`#${i+1} (${x.n}): hiçbir ay seçilmemiş / no months selected`);
+  });
+  return bad;
+}
+function download(name,text,type){
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+function dataJs(){
+  const d=toData(rows);
+  const lines=d.map(o=>"  "+JSON.stringify(o));
+  return "/* Yedi Mevsim Yeşil (YMY) data. Edit with admin.html, then replace this file.\n   o: open field, c: unheated protected, s: stored, h: heated greenhouse; r: regions (omit = everywhere) */\nwindow.MEVSIMI_DATA=[\n"+lines.join(",\n")+"\n];\n";
+}
+function checked(){
+  const bad=validate();
+  if(bad.length){alert("Önce düzeltin / Fix first:\n\n"+bad.slice(0,15).join("\n")+(bad.length>15?`\n… +${bad.length-15}`:""));return false}
+  return true;
+}
+$("#dl").onclick=()=>{if(!checked())return;download("data.js",dataJs(),"text/javascript");dirty=false;toast("data.js indirildi / downloaded")};
+$("#copy").onclick=async()=>{
+  if(!checked())return;
+  const t=dataJs();
+  try{await navigator.clipboard.writeText(t);toast("Kopyalandı / Copied")}
+  catch(e){const w=document.createElement("textarea");w.value=t;w.style.cssText="position:fixed;inset:10% 5%;width:90%;height:80%;z-index:20";w.onblur=()=>w.remove();document.body.appendChild(w);w.select();toast("Elle kopyalayın / Copy manually (Ctrl+C)")}
+};
+$("#apply").onclick=()=>{if(!checked())return;try{localStorage.setItem("mevsimi.data",JSON.stringify(toData(rows)));toast("Bu cihazdaki uygulamaya uygulandı / Applied to the app on this device")}catch(e){toast("Kaydedilemedi / Could not save")}};
+$("#reset").onclick=()=>{
+  if(!confirm("Taslağı ve bu cihazdaki önizlemeyi silip dosyadaki data.js'e dönülsün mü? / Discard draft and preview, go back to the data.js file?"))return;
+  try{localStorage.removeItem(DRAFT);localStorage.removeItem("mevsimi.data")}catch(e){}
+  rows=fromData(window.MEVSIMI_DATA||[]);dirty=false;render();toast("Sıfırlandı / Reset");
+};
+
+/* CSV (Excel-friendly, ; separated, UTF-8 BOM). Month cells hold letters, e.g. "AD" = open + stored */
+function csvCell(v){v=String(v);return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+$("#csvOut").onclick=()=>{
+  const head=["ad_tr","name_en","tur","bolgeler",...MONTHS_EN.map((m,i)=>String(i+1).padStart(2,"0")+"_"+m)];
+  const out=[head.join(";")];
+  for(const x of rows){
+    const cells=[x.n,x.e,x.k,REG.map(r=>r[0]).filter(k=>x.r.has(k)).join(",")];
+    for(let m=1;m<=12;m++)cells.push(TYPES.filter(([t])=>x[t].has(m)).map(([,l])=>l).join(""));
+    out.push(cells.map(csvCell).join(";"));
+  }
+  download("mevsimi.csv","\ufeff"+out.join("\r\n"),"text/csv;charset=utf-8");toast("CSV indirildi / downloaded");
+};
+function parseCsv(text){
+  text=text.replace(/^\ufeff/,"");
+  const first=text.split(/\r?\n/)[0];const sep=first.split(";").length>=first.split(",").length?";":",";
+  const out=[];let row=[],cur="",q=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(q){if(c==='"'){if(text[i+1]==='"'){cur+='"';i++}else q=false}else cur+=c}
+    else if(c==='"')q=true;
+    else if(c===sep){row.push(cur);cur=""}
+    else if(c==="\n"||c==="\r"){if(c==="\r"&&text[i+1]==="\n")i++;row.push(cur);out.push(row);row=[];cur=""}
+    else cur+=c;
+  }
+  if(cur!==""||row.length){row.push(cur);out.push(row)}
+  return out.filter(r=>r.some(c=>c.trim()!==""));
+}
+$("#csvIn").onclick=()=>$("#file").click();
+$("#file").onchange=async e=>{
+  const f=e.target.files[0];e.target.value="";if(!f)return;
+  try{
+    const t=parseCsv(await f.text());
+    const data=t.slice(1);const letters=Object.fromEntries(TYPES.map(([c,l])=>[l,c]));
+    const next=[];
+    for(const r of data){
+      if(r.length<16)throw new Error(`Satır eksik sütun / row has missing columns: "${r[0]}"`);
+      const x={n:r[0].trim(),e:r[1].trim(),k:r[2].trim().toLowerCase(),r:new Set(r[3].split(",").map(s=>s.trim()).filter(Boolean)),o:new Set(),c:new Set(),s:new Set(),h:new Set()};
+      if(!KIND.some(([k])=>k===x.k))throw new Error(`Geçersiz tür / invalid type "${r[2]}" (${x.n}); m,s,l,o`);
+      for(const k of x.r)if(!REG.some(([c])=>c===k))throw new Error(`Geçersiz bölge / invalid region "${k}" (${x.n})`);
+      for(let m=1;m<=12;m++)for(const ch of r[3+m].trim().toUpperCase())if(letters[ch])x[letters[ch]].add(m);else throw new Error(`Geçersiz harf / invalid letter "${ch}" (${x.n}, ${MONTHS_EN[m-1]}); A Ö D S`);
+      next.push(x);
+    }
+    if(!next.length)throw new Error("Boş dosya / empty file");
+    if(!confirm(`${next.length} ürün içe aktarılacak; mevcut ${rows.length} ürünün yerine geçer. Devam? / Import ${next.length} items, replacing the current ${rows.length}?`))return;
+    rows=next;save();render();toast("İçe aktarıldı / Imported");
+  }catch(err){alert("CSV hatası / CSV error:\n"+err.message)}
+};
+window.addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue=""}});
+render();
+</script>
+</body>
+</html>
