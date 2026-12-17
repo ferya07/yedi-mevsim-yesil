@@ -77,7 +77,7 @@ h3.group{font-size:13px;text-transform:uppercase;letter-spacing:.8px;color:var(-
 input[type=search]{width:100%;font:inherit;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);margin-bottom:10px}
 .letter{font-weight:700;color:var(--brand);margin:16px 2px 6px}
 .empty{text-align:center;color:var(--muted);padding:40px 10px}
-dialog{border:0;border-radius:18px;padding:0;max-width:520px;width:calc(100% - 24px);background:var(--surface);color:var(--ink)}
+dialog{max-height:calc(100dvh - 24px);overflow:auto;border:0;border-radius:18px;padding:0;max-width:520px;width:calc(100% - 24px);background:var(--surface);color:var(--ink)}
 dialog::backdrop{background:rgba(0,0,0,.5)}
 .dlg{padding:18px}
 .dlg h2{margin:0 0 4px}
@@ -139,7 +139,7 @@ const LANG_KEY="mevsimi.lang";
 let lang="tr";
 try{lang=localStorage.getItem(LANG_KEY)||((navigator.language||"tr").toLowerCase().startsWith("tr")?"tr":"en")}catch(e){}
 const L={
- tr:{title:"Yedi Mevsim Yeşil",settings:"Ayarlar",language:"Dil",photo:"Fotoğraf",credits:"Fotoğraf kaynakları",creditsNote:"Fotoğraflar kamu malı veya CC0 lisanslıdır; Wikimedia Commons kaynaklıdır.",nav_cal:"Takvim",nav_az:"A'dan Z'ye",nav_info:"Bilgi",region:"Bölge seç",prev:"Önceki ay",next:"Sonraki ay",thisMonth:"(bu ay)",
+ tr:{title:"Yedi Mevsim Yeşil",settings:"Ayarlar",language:"Dil",photo:"Fotoğraf",credits:"Fotoğraf kaynakları",creditsNote:"Görseller, belirtilen lisanslarla kullanılmaktadır. «Test illustration» etiketli görseller test amaçlı çizimlerdir ve gerçek fotoğraflarla değiştirilecektir.",nav_cal:"Takvim",nav_az:"A'dan Z'ye",nav_info:"Bilgi",region:"Bölge seç",prev:"Önceki ay",next:"Sonraki ay",thisMonth:"(bu ay)",
   all:"Tümü",kindFilter:"Tür filtresi",search:"Ürün ara…",noResult:"Sonuç bulunamadı.",noMonth:"Bu ay için kayıt yok.",close:"Kapat",
   notInSeason:"Mevsiminde değil",grownIn:"Yetiştiği bölgeler",tap:"Ayrıntı için dokunun",
   lg:"Çok düşük",ly:"Düşük–orta",lr:"Yüksek iklim yükü",
@@ -160,7 +160,7 @@ const L={
   <div class="note"><b>Önemli:</b> Bu uygulamadaki dönemler genel tarım bilgisine dayanan yaklaşık değerlerdir; resmî bir kaynak değildir. Yıla, havaya, yetiştirme yöntemine ve yöreye göre değişebilir. Kesin bilgi için yerel ziraat odanıza veya il/ilçe tarım müdürlüğüne danışın.</div>
   <h2>Gizlilik</h2>
   <p>Uygulama çevrimdışı çalışır, hiçbir kişisel veri toplamaz. Yalnızca seçtiğiniz bölge ve dil cihazınızda saklanır.</p>`},
- en:{title:"Yedi Mevsim Yeşil",settings:"Settings",language:"Language",photo:"Photo",credits:"Photo credits",creditsNote:"Photos are public domain or CC0, sourced from Wikimedia Commons.",nav_cal:"Calendar",nav_az:"A to Z",nav_info:"Info",region:"Choose region",prev:"Previous month",next:"Next month",thisMonth:"(this month)",
+ en:{title:"Yedi Mevsim Yeşil",settings:"Settings",language:"Language",photo:"Photo",credits:"Photo credits",creditsNote:"Images are used under the licenses shown. Images labelled \"Test illustration\" are placeholder drawings that will be replaced with real photos.",nav_cal:"Calendar",nav_az:"A to Z",nav_info:"Info",region:"Choose region",prev:"Previous month",next:"Next month",thisMonth:"(this month)",
   all:"All",kindFilter:"Type filter",search:"Search produce…",noResult:"No results found.",noMonth:"Nothing listed for this month.",close:"Close",
   notInSeason:"Not in season",grownIn:"Grown in",tap:"Tap for details",
   lg:"Very low",ly:"Low–medium",lr:"High climate impact",
@@ -262,9 +262,10 @@ function showDetail(i){
   }
   const only=item.r?`<p style="color:var(--muted);margin:4px 0 0;font-size:14px">${t.grownIn}: ${item.r.map(regName).join(", ")}</p>`:"";
   const dlg=$("#dlg");
-  dlg.innerHTML=`<div class="dlg">${imgOf(item)?`<img class="hero" src="${esc(imgOf(item).file)}" alt="${esc(itemName(item))}" data-em="${emoji(item)}">${creditLine(item)}`:`<div class="hero ph" aria-hidden="true">${emoji(item)}</div>`}<h2>${esc(itemName(item))}</h2><div style="color:var(--muted)">${esc(otherName(item))} · ${t.kinds[item.k]} · ${regName(R.k)}</div>${only}<table>${rows}</table><button class="close" autofocus>${t.close}</button></div>`;
+  dlg.innerHTML=`<div class="dlg">${imgOf(item)?`<img class="hero" src="${esc(imgOf(item).file)}" alt="${esc(itemName(item))}" data-em="${emoji(item)}">${creditLine(item)}`:`<div class="hero ph" aria-hidden="true">${emoji(item)}</div>`}<h2>${esc(itemName(item))}</h2><div style="color:var(--muted)">${esc(otherName(item))} · ${t.kinds[item.k]} · ${regName(R.k)}</div>${only}<table>${rows}</table><button class="close">${t.close}</button></div>`;
   dlg.querySelector(".close").onclick=()=>dlg.close();
   dlg.showModal();
+  const hd=dlg.querySelector("h2");hd.setAttribute("tabindex","-1");hd.focus({preventScroll:true});dlg.scrollTop=0;
 }
 
 /* ---------- Görünümler ---------- */

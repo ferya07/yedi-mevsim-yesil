@@ -1,4 +1,4 @@
-const CACHE = "ymy-v6";
+const CACHE = "ymy-v7";
 const FILES = ["./", "./index.html", "./data.js", "./admin.html", "./manifest.webmanifest", "./icon.svg", "./logo.svg", "./images/credits.js", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", e => {
