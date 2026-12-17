@@ -27,16 +27,25 @@ header{background:var(--brand);color:var(--brand-ink);padding:calc(10px + env(sa
 .brand{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
 .brand img{flex:none;border-radius:50%}
 header h1{font-size:18px;margin:0;flex:1;min-width:0;font-weight:700;letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-@media (max-width:520px){header{flex-wrap:wrap;row-gap:8px}header .brand{flex:1 1 100%}header select{flex:1;max-width:none}header .icon-btn{height:40px}}
+header{flex-wrap:wrap;row-gap:8px}
+.hbtn{flex:none;width:40px;height:40px;border-radius:12px;border:0;background:rgba(255,255,255,.18);color:var(--brand-ink);font-size:22px;line-height:1;cursor:pointer;display:grid;place-items:center}
+.hbtn:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+.hrow{flex:1 1 100%;min-width:0;display:flex;align-items:center;gap:8px}
+.mnav{display:flex;align-items:center;gap:4px;flex:none}
+.mnav[hidden]{display:none}
+.mlabel{min-width:84px;text-align:center;font-weight:700;font-size:17px;line-height:1.1;white-space:nowrap;display:flex;flex-direction:column;align-items:center}
+.mlabel small{font-weight:400;font-size:11px;opacity:.85;line-height:1.1}
+header select{flex:1 1 0;width:0;min-width:0;max-width:none;height:40px}
+.seg{display:flex;gap:8px;margin-top:10px}
+.seg button{flex:1;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--brand);color:var(--brand-ink);border-color:var(--brand);font-weight:700}
 select{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 10px;max-width:46vw}
-main{flex:1;overflow:auto;padding:14px 14px 90px;max-width:760px;width:100%;margin:0 auto}
+main{flex:1;overflow:auto;padding:12px 14px 90px;max-width:760px;width:100%;margin:0 auto}
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
 nav button{flex:1;border:0;background:none;color:var(--muted);font:inherit;font-size:13px;padding:10px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:56px}
 nav button[aria-current="page"]{color:var(--brand);font-weight:700}
 nav svg{width:22px;height:22px}
 button:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--y);outline-offset:2px}
-.monthbar{display:flex;align-items:center;gap:8px;margin-bottom:12px}
-.monthbar h2{flex:1;text-align:center;margin:0;font-size:22px}
 .icon-btn{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:20px;cursor:pointer}
 .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:6px}
 .chips button{flex:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:6px 12px;font:inherit;font-size:14px;cursor:pointer}
@@ -78,9 +87,16 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 <body>
 <header>
   <div class="brand"><img src="logo.svg" alt="" width="36" height="36"><h1>Yedi Mevsim Yeşil</h1></div>
-  <label for="region" id="regionLabel" style="position:absolute;left:-9999px">Bölge</label>
-  <button id="lang" class="icon-btn" style="width:auto;padding:0 12px;font-size:14px;font-weight:700" aria-label="Language / Dil">EN</button>
-  <select id="region"></select>
+  <button id="menuBtn" class="hbtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <div class="hrow">
+    <div class="mnav" id="mnav">
+      <button class="hbtn" id="prev">‹</button>
+      <div class="mlabel" id="mlabel" aria-live="polite"></div>
+      <button class="hbtn" id="next">›</button>
+    </div>
+    <label for="region" id="regionLabel" style="position:absolute;left:-9999px">Bölge</label>
+    <select id="region"></select>
+  </div>
 </header>
 <main id="view" tabindex="-1"></main>
 <nav id="nav">
@@ -89,6 +105,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
   <button data-tab="bilgi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span data-i18n="nav_info">Bilgi</span></button>
 </nav>
 <dialog id="dlg"></dialog>
+<dialog id="settings"></dialog>
 
 <script src="data.js"></script>
 <script>
@@ -115,7 +132,7 @@ const LANG_KEY="mevsimi.lang";
 let lang="tr";
 try{lang=localStorage.getItem(LANG_KEY)||((navigator.language||"tr").toLowerCase().startsWith("tr")?"tr":"en")}catch(e){}
 const L={
- tr:{title:"Yedi Mevsim Yeşil",nav_cal:"Takvim",nav_az:"A'dan Z'ye",nav_info:"Bilgi",region:"Bölge seç",prev:"Önceki ay",next:"Sonraki ay",thisMonth:"(bu ay)",
+ tr:{title:"Yedi Mevsim Yeşil",settings:"Ayarlar",language:"Dil",nav_cal:"Takvim",nav_az:"A'dan Z'ye",nav_info:"Bilgi",region:"Bölge seç",prev:"Önceki ay",next:"Sonraki ay",thisMonth:"(bu ay)",
   all:"Tümü",kindFilter:"Tür filtresi",search:"Ürün ara…",noResult:"Sonuç bulunamadı.",noMonth:"Bu ay için kayıt yok.",close:"Kapat",
   notInSeason:"Mevsiminde değil",grownIn:"Yetiştiği bölgeler",tap:"Ayrıntı için dokunun",
   lg:"Çok düşük",ly:"Düşük–orta",lr:"Yüksek iklim yükü",
@@ -136,7 +153,7 @@ const L={
   <div class="note"><b>Önemli:</b> Bu uygulamadaki dönemler genel tarım bilgisine dayanan yaklaşık değerlerdir; resmî bir kaynak değildir. Yıla, havaya, yetiştirme yöntemine ve yöreye göre değişebilir. Kesin bilgi için yerel ziraat odanıza veya il/ilçe tarım müdürlüğüne danışın.</div>
   <h2>Gizlilik</h2>
   <p>Uygulama çevrimdışı çalışır, hiçbir kişisel veri toplamaz. Yalnızca seçtiğiniz bölge ve dil cihazınızda saklanır.</p>`},
- en:{title:"Yedi Mevsim Yeşil",nav_cal:"Calendar",nav_az:"A to Z",nav_info:"Info",region:"Choose region",prev:"Previous month",next:"Next month",thisMonth:"(this month)",
+ en:{title:"Yedi Mevsim Yeşil",settings:"Settings",language:"Language",nav_cal:"Calendar",nav_az:"A to Z",nav_info:"Info",region:"Choose region",prev:"Previous month",next:"Next month",thisMonth:"(this month)",
   all:"All",kindFilter:"Type filter",search:"Search produce…",noResult:"No results found.",noMonth:"Nothing listed for this month.",close:"Close",
   notInSeason:"Not in season",grownIn:"Grown in",tap:"Tap for details",
   lg:"Very low",ly:"Low–medium",lr:"High climate impact",
@@ -229,8 +246,7 @@ function showDetail(i){
 function renderTakvim(){
   const R=reg(),t=T();
   const items=D.filter(d=>availableIn(d,R)&&(state.kind==="all"||d.k===state.kind));
-  let h=`<div class="monthbar"><button class="icon-btn" id="prev" aria-label="${t.prev}">‹</button><h2 aria-live="polite">${t.months[state.month-1]}${state.month===nowM?` <small style="font-size:13px;color:var(--muted)">${t.thisMonth}</small>`:""}</h2><button class="icon-btn" id="next" aria-label="${t.next}">›</button></div>`;
-  h+=`<div class="chips" role="group" aria-label="${t.kindFilter}">`+[["all",t.all],...KINDS_ORDER.map(k=>[k,t.kinds[k]])].map(([k,n])=>`<button data-kind="${k}" aria-pressed="${state.kind===k}">${n}</button>`).join("")+`</div>`+legend();
+  let h=`<div class="chips" role="group" aria-label="${t.kindFilter}">`+[["all",t.all],...KINDS_ORDER.map(k=>[k,t.kinds[k]])].map(([k,n])=>`<button data-kind="${k}" aria-pressed="${state.kind===k}">${n}</button>`).join("")+`</div>`+legend();
   let any=false;
   for(const k of KINDS_ORDER){
     const list=items.filter(d=>d.k===k).map(d=>({d,o:originsFor(d,state.month,R)})).filter(x=>x.o.length)
@@ -240,8 +256,6 @@ function renderTakvim(){
   }
   if(!any) h+=`<div class="empty">${t.noMonth}</div>`;
   view.innerHTML=h;
-  $("#prev").onclick=()=>{state.month=wrap(state.month-1);render()};
-  $("#next").onclick=()=>{state.month=wrap(state.month+1);render()};
   view.querySelectorAll("[data-kind]").forEach(b=>b.onclick=()=>{state.kind=b.dataset.kind;render()});
 }
 function renderListe(){
@@ -269,8 +283,10 @@ function applyChrome(){
   document.documentElement.lang=lang;
   document.title=t.title;
   document.querySelectorAll("[data-i18n]").forEach(e=>e.textContent=t[e.dataset.i18n]);
-  $("#lang").textContent=lang==="tr"?"EN":"TR";
-  $("#lang").setAttribute("aria-label",lang==="tr"?"Switch to English":"Türkçeye geç");
+  $("#menuBtn").setAttribute("aria-label",t.settings);
+  $("#prev").setAttribute("aria-label",t.prev);$("#next").setAttribute("aria-label",t.next);
+  $("#mnav").hidden=state.tab!=="takvim";
+  $("#mlabel").innerHTML=t.months[state.month-1]+(state.month===nowM?`<small>${t.thisMonth}</small>`:"");
   $("#region").setAttribute("aria-label",t.region);
   $("#regionLabel").textContent=t.region;
   $("#nav").setAttribute("aria-label",lang==="tr"?"Ana gezinme":"Main navigation");
@@ -284,10 +300,21 @@ function render(){
   bindCards();
 }
 
+function openSettings(){
+  const t=T(),d=$("#settings");
+  d.innerHTML=`<div class="dlg"><h2>${t.settings}</h2><div style="color:var(--muted)">${t.language}</div>
+    <div class="seg" role="group" aria-label="${t.language}"><button data-l="tr" aria-pressed="${lang==="tr"}">Türkçe</button><button data-l="en" aria-pressed="${lang==="en"}">English</button></div>
+    <button class="close">${t.close}</button></div>`;
+  d.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{lang=b.dataset.l;try{localStorage.setItem(LANG_KEY,lang)}catch(e){}render();openSettings()});
+  d.querySelector(".close").onclick=()=>d.close();
+  if(!d.open)d.showModal();
+}
 /* ---------- Başlatma ---------- */
 
 sel.value=state.region;
-$("#lang").onclick=()=>{lang=lang==="tr"?"en":"tr";try{localStorage.setItem(LANG_KEY,lang)}catch(e){}render()};
+$("#menuBtn").onclick=openSettings;
+$("#prev").onclick=()=>{state.month=wrap(state.month-1);render()};
+$("#next").onclick=()=>{state.month=wrap(state.month+1);render()};
 sel.onchange=()=>{state.region=sel.value;try{localStorage.setItem("mevsimi.region",state.region)}catch(e){}render()};
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{state.tab=b.dataset.tab;render();view.scrollTo(0,0)});
 render();
