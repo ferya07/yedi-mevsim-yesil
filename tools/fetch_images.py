@@ -2,10 +2,19 @@
 """
 Fetch license-safe photos for the products in data.js from Wikimedia Commons.
 
-Run it from the project folder, on a computer with normal internet access:
+IMPORTANT: matching photos by keywords is unreliable (it once picked an Apple Store for
+"apple"). So the safe workflow is REVIEW FIRST, then choose:
 
-    py tools/fetch_images.py            (Windows)
-    python3 tools/fetch_images.py       (macOS / Linux)
+  1) Collect candidates (downloads a few small previews per product, no final choice):
+        py tools/fetch_images.py --candidates 4
+     Then open images/candidates/index.html in your browser and look at them.
+
+  2) Choose the right ones by number (product slug = file name without .jpg):
+        py tools/fetch_images.py --choose "elma=2,domates=1,kiraz=3"
+     This copies those previews to images/<slug>.jpg and writes images/credits.js.
+
+  (Without options the script picks the top match automatically - only use that for a
+   quick test and check every photo afterwards.)
 
 What it does
   * Reads the product names (Turkish + English) from data.js.
@@ -19,6 +28,8 @@ What it does
     which the app reads. Products without a safe photo keep their emoji placeholder.
 
 Options
+  --candidates N        collect N preview candidates per product for manual review
+  --choose "a=2,b=1"    finalize chosen candidates (slug=number)
   --only "Elma,Armut"   only these Turkish names
   --force               re-download even if the file exists
   --allow-by            also accept CC BY and CC BY-SA
@@ -60,21 +71,44 @@ ALIASES = {
 }
 BAD_WORDS = ("illustration", "drawing", "painting", "botanical", "diagram", "map", "logo",
              "flag", "icon", "stamp", "poster", "engraving", "sketch", "tree.", "flower")
+# Words that mean the photo is NOT of the product itself (checked in title + description)
+NEG_RE = re.compile(r"\b(blossoms?|flowers?|flowering|trees?|trap|traps|pests?|moth|insects?|larva|larvae|disease|"
+                    r"leaf|leaves|seedlings?|saplings?|seeds?|jam|juice|cake|pie|soup|recipe|tractor|machine|"
+                    r"nursery|bees?|beetle|aphid|fungus|mold|mould|rot|rotten|sticker|label|packag\w*)\b", re.I)
 OK_LICENSE = ("cc0", "public domain", "pdm", "pd-")
 BY_LICENSE = ("cc by", "cc-by")
 
 
-def http_json(params):
-    url = API + "?" + urllib.parse.urlencode(params)
+PAUSE = 1.5  # seconds between requests; Wikimedia asks bots to be gentle
+
+
+def _open(url, timeout):
+    """GET with retries: honours Retry-After on HTTP 429/503 and backs off."""
     req = urllib.request.Request(url, headers={"User-Agent": UA})
-    with urllib.request.urlopen(req, timeout=30) as r:
-        return json.load(r)
+    for attempt in range(6):
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return r.read()
+        except urllib.error.HTTPError as e:
+            if e.code in (429, 503) and attempt < 5:
+                try:
+                    wait = int(e.headers.get("Retry-After") or 0)
+                except ValueError:
+                    wait = 0
+                wait = min(max(wait, 10 * 2 ** attempt), 120)
+                print(f"  (Wikimedia asked to slow down, waiting {wait}s...)", flush=True)
+                time.sleep(wait)
+                continue
+            raise
+    raise urllib.error.URLError("too many retries")
+
+
+def http_json(params):
+    return json.loads(_open(API + "?" + urllib.parse.urlencode(params), 30))
 
 
 def http_bytes(url):
-    req = urllib.request.Request(url, headers={"User-Agent": UA})
-    with urllib.request.urlopen(req, timeout=60) as r:
-        return r.read()
+    return _open(url, 60)
 
 
 def strip_html(s):
@@ -116,6 +150,11 @@ def score(page, names, allow_by):
         return None
     desc = strip_html(meta.get("ImageDescription", {}).get("value")).lower()
     cats = (meta.get("Categories", {}).get("value") or "").lower()
+    # the product's name (singular or plural) must be in the file title or its categories
+    if not any(n and re.search(r"\b" + re.escape(n) + r"(s|es)?\b", title + " " + cats) for n in names):
+        return None
+    if NEG_RE.search(title) or NEG_RE.search(desc[:200]):
+        return None
     blob = " ".join([title, desc, cats])
     sc = 0
     if re.search(r"turk|türk|anatolia|izmir|istanbul|antalya|ankara|mersin|bursa|aegean|marmara", blob):
@@ -138,75 +177,152 @@ def read_products():
     return items
 
 
+def find(tr, en, allow_by, width, limit):
+    """Return up to `limit` scored candidates (best first) for one product."""
+    term = ALIASES.get(en, en)
+    names = {en.lower(), term.lower(), tr.lower()}
+    found, failed = {}, False
+    for q in (f"{term} Turkey", f"{term} Türkiye", term):
+        try:
+            pages = search(q, width)
+        except (urllib.error.URLError, TimeoutError, ValueError) as e:
+            print(f"! {tr}: search failed ({e})"); pages = []; failed = True
+        time.sleep(PAUSE)
+        for p in pages:
+            r = score(p, names, allow_by)
+            if r and p["title"] not in found:
+                found[p["title"]] = r + (p,)
+        if found and max(v[0] for v in found.values()) >= 6:
+            break
+    ranked = sorted(found.values(), key=lambda v: -v[0])[:limit]
+    return ranked, failed
+
+
+def info_of(cand):
+    sc, kind, ii, meta, page = cand
+    return {"title": page["title"],
+            "author": (strip_html(meta.get("Artist", {}).get("value")) or "Unknown")[:120],
+            "license": strip_html(meta.get("LicenseShortName", {}).get("value")) or "",
+            "source": ii.get("descriptionurl") or ("https://commons.wikimedia.org/wiki/" + urllib.parse.quote(page["title"].replace(" ", "_"))),
+            "thumb": ii.get("thumburl") or ii["url"], "score": round(sc, 1)}
+
+
+def load_credits(path):
+    if os.path.exists(path):
+        m = re.search(r"MEVSIMI_IMAGES=(\{.*\});", open(path, encoding="utf-8").read(), re.S)
+        if m:
+            try:
+                return json.loads(m.group(1))
+            except ValueError:
+                pass
+    return {}
+
+
+def save_credits(path, credits):
+    body = json.dumps(credits, ensure_ascii=False, indent=1, sort_keys=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("/* Photo credits. Generated by tools/fetch_images.py - do not edit by hand. */\n"
+                f"window.MEVSIMI_IMAGES={body};\n")
+
+
+def esc(x):
+    return (x or "").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--only"); ap.add_argument("--force", action="store_true")
     ap.add_argument("--allow-by", action="store_true"); ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--width", type=int, default=800)
+    ap.add_argument("--candidates", type=int, metavar="N"); ap.add_argument("--choose")
     a = ap.parse_args()
 
     img_dir = os.path.join(ROOT, "images"); os.makedirs(img_dir, exist_ok=True)
+    cand_dir = os.path.join(img_dir, "candidates")
     cred_path = os.path.join(img_dir, "credits.js")
-    credits = {}
-    if os.path.exists(cred_path):
-        m = re.search(r"MEVSIMI_IMAGES=(\{.*\});", open(cred_path, encoding="utf-8").read(), re.S)
-        if m:
-            try: credits = json.loads(m.group(1))
-            except ValueError: credits = {}
+    credits = load_credits(cred_path)
+
+    # ---- step 2: finalize chosen candidates -------------------------------------
+    if a.choose:
+        meta_path = os.path.join(cand_dir, "candidates.json")
+        if not os.path.exists(meta_path):
+            sys.exit("Run with --candidates N first.")
+        cands = json.load(open(meta_path, encoding="utf-8"))
+        import shutil
+        for pair in a.choose.split(","):
+            sl, _, num = pair.strip().partition("=")
+            try:
+                c = cands[sl][int(num) - 1]
+            except (KeyError, ValueError, IndexError):
+                print(f"! {pair}: no such candidate"); continue
+            shutil.copyfile(os.path.join(cand_dir, c["file"]), os.path.join(img_dir, sl + ".jpg"))
+            credits[sl] = {"file": f"images/{sl}.jpg", "author": c["author"], "license": c["license"], "source": c["source"]}
+            print(f"+ {sl}: candidate {num} ({c['title']}, {c['license']})")
+        save_credits(cred_path, credits)
+        print(f"Done. {len(credits)} photos in credits.js. You can delete images/candidates/ before committing.")
+        return
 
     only = {x.strip().lower() for x in a.only.split(",")} if a.only else None
     products = read_products()
     if not products:
         sys.exit("No products found in data.js")
-    missing = []
+    missing, errors, allc = [], [], {}
+    limit = a.candidates or 1
+    if a.candidates:
+        os.makedirs(cand_dir, exist_ok=True)
     for tr, en in products:
         if only and tr.lower() not in only:
             continue
-        sl = slug(tr); file = f"images/{sl}.jpg"
-        if sl in credits and os.path.exists(os.path.join(ROOT, file)) and not a.force:
+        sl = slug(tr)
+        if not a.candidates and sl in credits and os.path.exists(os.path.join(ROOT, f"images/{sl}.jpg")) and not a.force:
             print(f"= {tr}: already have a photo"); continue
-        term = ALIASES.get(en, en)
-        names = {en.lower(), term.lower()}
-        best = None
-        for q in (f"{term} Turkey", f"{term} Türkiye", term):
-            try:
-                pages = search(q, a.width)
-            except (urllib.error.URLError, TimeoutError, ValueError) as e:
-                print(f"! {tr}: search failed ({e})"); pages = []
-            time.sleep(0.4)
-            for p in pages:
-                r = score(p, names, a.allow_by)
-                if r and (best is None or r[0] > best[0]):
-                    best = r + (p,)
-            if best and best[0] >= 6:
-                break
-        if not best:
-            print(f"- {tr}: no public-domain/CC0 photo found"); missing.append(tr); continue
-        sc, kind, ii, meta, page = best
-        author = strip_html(meta.get("Artist", {}).get("value")) or "Unknown"
-        lic = strip_html(meta.get("LicenseShortName", {}).get("value")) or ""
-        info = {"file": file, "author": author[:120], "license": lic,
-                "source": ii.get("descriptionurl") or ("https://commons.wikimedia.org/wiki/" + urllib.parse.quote(page["title"].replace(" ", "_")))}
-        print(f"+ {tr}: {page['title']}  [{lic}, score {sc:.1f}]")
+        ranked, failed = find(tr, en, a.allow_by, a.width if not a.candidates else 400, limit)
+        if not ranked:
+            if failed:
+                print(f"? {tr}: search error - run the script again later"); errors.append(tr)
+            else:
+                print(f"- {tr}: no suitable photo found"); missing.append(tr)
+            continue
+        infos = [info_of(c) for c in ranked]
+        for k, inf in enumerate(infos, 1):
+            print(f"+ {tr} #{k}: {inf['title']} [{inf['license']}, score {inf['score']}]")
         if a.dry_run:
             continue
-        try:
-            data = http_bytes(ii.get("thumburl") or ii["url"])
-        except (urllib.error.URLError, TimeoutError) as e:
-            print(f"! {tr}: download failed ({e})"); missing.append(tr); continue
-        with open(os.path.join(ROOT, file), "wb") as f:
-            f.write(data)
-        credits[sl] = info
-        time.sleep(0.4)
+        saved = []
+        for k, inf in enumerate(infos, 1):
+            try:
+                data = http_bytes(inf["thumb"])
+            except (urllib.error.URLError, TimeoutError) as e:
+                print(f"! {tr} #{k}: download failed ({e})"); errors.append(tr); continue
+            name = f"{sl}-{k}.jpg" if a.candidates else f"{sl}.jpg"
+            with open(os.path.join(cand_dir if a.candidates else img_dir, name), "wb") as f:
+                f.write(data)
+            inf["file"] = name; saved.append(inf)
+            time.sleep(PAUSE)
+        if a.candidates:
+            allc[sl] = saved
+        elif saved:
+            credits[sl] = {"file": f"images/{sl}.jpg", "author": saved[0]["author"], "license": saved[0]["license"], "source": saved[0]["source"]}
 
-    if not a.dry_run:
-        body = json.dumps(credits, ensure_ascii=False, indent=1, sort_keys=True)
-        with open(cred_path, "w", encoding="utf-8") as f:
-            f.write("/* Photo credits. Generated by tools/fetch_images.py - do not edit by hand. */\n"
-                    f"window.MEVSIMI_IMAGES={body};\n")
-    print(f"\nDone. {len(credits)} photos in credits.js; {len(missing)} without a safe photo.")
+    if a.candidates and not a.dry_run:
+        meta_path = os.path.join(cand_dir, "candidates.json")
+        old = json.load(open(meta_path, encoding="utf-8")) if os.path.exists(meta_path) else {}
+        old.update(allc)
+        json.dump(old, open(meta_path, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+        rows = []
+        for sl, lst in sorted(old.items()):
+            cells = "".join(f'<figure><img src="{esc(c["file"])}" loading="lazy"><figcaption><b>#{k}</b> {esc(c["license"])}<br>{esc(c["title"])}<br>by {esc(c["author"])}</figcaption></figure>' for k, c in enumerate(lst, 1))
+            rows.append(f'<section><h2>{esc(sl)}</h2><div class="r">{cells}</div></section>')
+        open(os.path.join(cand_dir, "index.html"), "w", encoding="utf-8").write(
+            '<!DOCTYPE html><meta charset="utf-8"><title>Photo candidates</title><style>body{font:14px system-ui;margin:20px}.r{display:flex;gap:12px;flex-wrap:wrap}figure{margin:0;width:230px}img{width:230px;height:160px;object-fit:cover;border-radius:8px}figcaption{font-size:12px;color:#444}h2{margin:24px 0 6px}</style><h1>Photo candidates</h1><p>Look at the photos, then run: py tools/fetch_images.py --choose "elma=2,domates=1"</p>' + "".join(rows))
+        print("\nOpen images/candidates/index.html to review, then run --choose.")
+    elif not a.dry_run:
+        save_credits(cred_path, credits)
+    print(f"\nDone. {len(missing)} without a suitable photo, {len(errors)} search/download errors.")
     if missing:
         print("Without photo (emoji placeholder stays):", ", ".join(missing))
+    if errors:
+        print("Errors (just run the script again, finished ones are skipped):", ", ".join(sorted(set(errors))))
 
 
 if __name__ == "__main__":
